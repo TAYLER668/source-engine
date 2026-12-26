@@ -1,0 +1,35 @@
+name: Build Source Engine Android
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup Android NDK
+        uses: nttld/setup-ndk@v1
+        id: setup-ndk
+        with:
+          ndk-version: r25c
+
+      - name: Configure and Build
+        env:
+          ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
+        run: |
+          python3 waf configure -T release --android=aarch64,host,21 --64bits --togles
+          python3 waf build -j$(nproc)
+
+      - name: Upload compiled libraries
+        uses: actions/upload-artifact@v4
+        with:
+          name: source-engine-arm64
+          path: |
+            build/**/*.so
+            **/*.so
+            
